@@ -1,0 +1,6 @@
+{
+  "name": "Pocket Vault",
+  "description": "100% offline-first personal finance tracker, SQLCipher-encrypted ledger, Keystore credit card vault, NotificationListener SMS/UPI parser, and EMI/subscription monitor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

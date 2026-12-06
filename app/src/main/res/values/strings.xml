@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Kash</string>
+    <string name="notification_listener_label">Kash Transaction Listener</string>
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_accounts">Banks</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_commitments">EMIs</string>
+    <string name="nav_settings">More</string>
+    <string name="channel_low_balance_name">Low Balance Alerts</string>
+    <string name="channel_low_balance_desc">Warnings when an upcoming EMI or subscription exceeds the linked bank account balance.</string>
+    <string name="biometric_app_lock_title">Unlock Kash</string>
+    <string name="biometric_app_lock_subtitle">Authenticate with fingerprint, face, or device PIN to access your offline ledger.</string>
+    <string name="biometric_card_vault_title">Authenticate Card Vault</string>
+    <string name="biometric_card_vault_subtitle">Verify identity to reveal or copy encrypted card credentials.</string>
+</resources>
