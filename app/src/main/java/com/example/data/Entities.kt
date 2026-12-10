@@ -55,12 +55,14 @@ enum class TransactionCategory(
     val shortLabel: String
 ) {
     FOOD("Food & Dining", "FOOD"),
-    TRAVEL("Travel & Fuel", "TRAVEL"),
+    ENTERTAINMENT("Entertainment", "FUN"),
     SUBSCRIPTION("Subscription", "SUB"),
     EMI("Loan & EMI", "EMI"),
+    TRAVEL("Travel & Fuel", "TRAVEL"),
     SHOPPING("Shopping", "SHOP"),
     BILLS("Bills & Utilities", "BILLS"),
     HEALTH("Health & Care", "HEALTH"),
+    INVESTMENT("Investments", "INVEST"),
     SALARY("Salary", "SALARY"),
     TRANSFER("Transfer", "UPI"),
     OTHER("Other", "OTHER")

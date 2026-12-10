@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -166,19 +167,44 @@ fun CardVaultScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    SectionHeader(
-                        title = "Card Vault",
-                        subtitle = "FLAG_SECURE · HARDWARE KEYSTORE",
-                        trailing = {
-                            if (unlockedSecrets.isNotEmpty()) {
-                                VaultOutlineButton(
-                                    text = "Lock",
-                                    icon = Icons.Filled.Lock,
-                                    onClick = onLockAllCards
-                                )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(
+                            title = "Card Vault",
+                            trailing = {
+                                if (unlockedSecrets.isNotEmpty()) {
+                                    VaultOutlineButton(
+                                        text = "Lock All",
+                                        icon = Icons.Filled.Lock,
+                                        onClick = onLockAllCards
+                                    )
+                                }
                             }
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.brandSoft)
+                                .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.3f)), RoundedCornerShape(50))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Shield,
+                                contentDescription = "Keystore Protected",
+                                tint = colors.brand,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "KEYSTORE ENCRYPTED · SCREENSHOT BLOCKED",
+                                style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                                color = colors.brand,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                    )
+                    }
                 }
 
                 // Active 45-second Clipboard Auto-Clear Countdown Banner
@@ -318,53 +344,47 @@ private fun ClipboardCountdownBanner(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("clipboard_countdown_banner"),
-        shadowOffset = 2.dp,
-        contentPadding = PaddingValues(0.dp)
+        containerColor = colors.warningSoft,
+        borderColor = colors.warning.copy(alpha = 0.45f),
+        cornerRadius = 18.dp,
+        contentPadding = PaddingValues(14.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.bannerBrand)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Timer,
-                    contentDescription = "Clipboard Auto-Clear Timer",
-                    tint = Color(0xFFFFFFFF),
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = "${countdown.label.uppercase()} · CLEARS IN ${countdown.secondsRemaining}S",
-                    style = MonoMicroLabelStyle.copy(fontSize = 11.sp),
-                    color = Color(0xFFFFFFFF),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Timer,
+                        contentDescription = "Clipboard Auto-Clear Timer",
+                        tint = colors.warning,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "${countdown.label} clears in ${countdown.secondsRemaining}s",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.warning,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                VaultOutlineButton(
+                    text = "Clear Now",
+                    onClick = onClearNow,
+                    containerColor = colors.warning.copy(alpha = 0.16f),
+                    contentColor = colors.warning
                 )
             }
-            TextButton(
-                onClick = onClearNow,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = "CLEAR",
-                    style = MonoMicroLabelStyle,
-                    color = Color(0xFFFFFFFF)
-                )
-            }
-        }
-        HorizontalDivider(thickness = 1.5.dp, color = colors.border)
-        Box(modifier = Modifier.padding(12.dp)) {
             VaultProgressBar(
                 progress = progress,
-                fillColor = colors.brand,
-                height = 8.dp
+                fillColor = colors.warning,
+                height = 5.dp
             )
         }
     }
@@ -393,10 +413,12 @@ private fun CreditCardVaultCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("credit_card_vault_item_${card.id}"),
-        shadowOffset = 2.5.dp,
-        contentPadding = PaddingValues(16.dp)
+        heroGlow = true,
+        cornerRadius = 22.dp,
+        borderColor = if (isUnlocked) colors.brand.copy(alpha = 0.55f) else colors.border,
+        contentPadding = PaddingValues(18.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -407,34 +429,58 @@ private fun CreditCardVaultCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    VaultIconBadge(
-                        icon = Icons.Filled.CreditCard,
-                        contentDescription = "Credit Card",
-                        containerColor = colors.brandSoft,
-                        iconTint = colors.brand,
-                        size = 42.dp
-                    )
+                    // Metallic EMV Chip Icon
+                    Box(
+                        modifier = Modifier
+                            .size(width = 42.dp, height = 30.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Color(0xFFD4AF37), Color(0xFF9E7B23))
+                                )
+                            )
+                            .border(BorderStroke(1.dp, Color(0xFFFDE68A).copy(alpha = 0.45f)), RoundedCornerShape(7.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CreditCard,
+                            contentDescription = "Credit Card",
+                            tint = Color(0xFF2B2107),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Column {
                         Text(
+                            text = card.bankName.uppercase(),
+                            style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                            color = colors.sky
+                        )
+                        Text(
                             text = card.cardName,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleLarge,
                             color = colors.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = "${card.bankName.uppercase()} · XX${card.last4Digits}",
-                            style = MonoMicroLabelStyle.copy(fontSize = 10.5.sp),
-                            color = colors.inkMuted
-                        )
                     }
                 }
-                IconButton(onClick = onEdit) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Edit Credit Card",
-                        tint = colors.ink
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    StatusBadge(
+                        text = if (isUnlocked) "UNLOCKED" else "LOCKED",
+                        containerColor = if (isUnlocked) colors.brandSoft else colors.well,
+                        contentColor = if (isUnlocked) colors.brand else colors.inkMuted
                     )
+                    IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = "Edit Credit Card",
+                            tint = colors.inkMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 

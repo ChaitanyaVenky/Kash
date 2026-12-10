@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.room.withTransaction
+import com.example.parser.BalanceSnapshot
 import com.example.parser.ParsedTransaction
 import com.example.parser.TransactionSmsParser
 import com.example.security.CreditCardSecret
@@ -205,6 +206,24 @@ class FinanceRepository(
 
                 val parsed = TransactionSmsParser.parse(msg.address, msg.body, msg.timestampMs)
                 if (parsed == null) {
+                    // Also handle standalone Balance Enquiry SMS (e.g. missed call / balance check)
+                    val balanceSnap = TransactionSmsParser.parseBalanceSnapshot(msg.address, msg.body)
+                    if (balanceSnap != null) {
+                        val updated = applyBalanceSnapshotInternal(balanceSnap, autoDiscoverAccount = true)
+                        if (updated) {
+                            queueDao.insert(
+                                RawNotificationQueue(
+                                    packageName = "local_sms",
+                                    title = msg.address.trim(),
+                                    body = msg.body.trim(),
+                                    payloadHash = hash,
+                                    receivedAt = msg.timestampMs,
+                                    processed = true,
+                                    parseStatus = "BALANCE_SYNCED"
+                                )
+                            )
+                        }
+                    }
                     continue
                 }
 
@@ -284,18 +303,78 @@ class FinanceRepository(
             for (item in items) {
                 val parsed = TransactionSmsParser.parse(item.title, item.body, item.receivedAt)
                 if (parsed == null) {
-                    queueDao.markProcessed(item.id, "IGNORED")
+                    val balanceSnap = TransactionSmsParser.parseBalanceSnapshot(item.title, item.body)
+                    if (balanceSnap != null && applyBalanceSnapshotInternal(balanceSnap, autoDiscoverAccount = true)) {
+                        queueDao.markProcessed(item.id, "BALANCE_SYNCED")
+                    } else {
+                        queueDao.markProcessed(item.id, "IGNORED")
+                    }
                 } else {
                     commitParsedTransactionInternal(
                         parsed = parsed,
                         sourcePackage = item.packageName,
-                        autoDiscoverAccount = item.packageName == "local_sms",
+                        autoDiscoverAccount = true,
                         createSuggestions = true
                     )
                     queueDao.markProcessed(item.id, "PARSED")
                 }
             }
         }
+    }
+
+    /**
+     * Applies a standalone balance-check SMS/notification to the matching bank account or credit card,
+     * auto-discovering the bank account if last4 digits are present and unseen.
+     */
+    suspend fun applyBalanceSnapshot(snapshot: BalanceSnapshot): Boolean {
+        return applyBalanceSnapshotInternal(snapshot, autoDiscoverAccount = true)
+    }
+
+    private suspend fun applyBalanceSnapshotInternal(
+        snapshot: BalanceSnapshot,
+        autoDiscoverAccount: Boolean
+    ): Boolean {
+        if (snapshot.isCardHint) {
+            val card = snapshot.last4Digits?.let { creditCardDao.findByLast4(it) } ?: return false
+            creditCardDao.update(
+                card.copy(availableCreditLimit = snapshot.balance.coerceIn(0.0, card.actualCreditLimit))
+            )
+            return true
+        }
+
+        val existingByLast4 = snapshot.last4Digits?.let { bankAccountDao.findByLast4(it) }
+        if (existingByLast4 != null) {
+            bankAccountDao.update(existingByLast4.copy(currentBalance = snapshot.balance))
+            return true
+        }
+
+        // If no last4 in notification (e.g., GPay/PhonePe bank balance check alert), match by bank name if unique
+        val detectedBank = snapshot.detectedBankName
+        if (!detectedBank.isNullOrBlank()) {
+            val matches = bankAccountDao.getAllOnce().filter {
+                it.bankName.equals(detectedBank, ignoreCase = true) ||
+                    it.bankName.contains(detectedBank, ignoreCase = true)
+            }
+            if (matches.size == 1) {
+                bankAccountDao.update(matches.first().copy(currentBalance = snapshot.balance))
+                return true
+            }
+        }
+
+        if (autoDiscoverAccount && !snapshot.last4Digits.isNullOrBlank()) {
+            val bankName = detectedBank ?: "Bank Account"
+            bankAccountDao.insert(
+                BankAccount(
+                    bankName = bankName,
+                    nickname = bankName,
+                    last4Digits = snapshot.last4Digits,
+                    currentBalance = snapshot.balance,
+                    accountType = AccountType.SAVINGS
+                )
+            )
+            return true
+        }
+        return false
     }
 
     private data class CommitOutcome(

@@ -5,6 +5,14 @@ import com.example.data.IndianBankDirectory
 import com.example.data.TransactionCategory
 import com.example.data.TransactionType
 
+data class BalanceSnapshot(
+    val balance: Double,
+    val last4Digits: String?,
+    val detectedBankName: String?,
+    val isCardHint: Boolean,
+    val rawText: String
+)
+
 data class ParsedTransaction(
     val type: TransactionType,
     val amount: Double,
@@ -77,6 +85,10 @@ object TransactionSmsParser {
     private val availableBalancePatterns = listOf(
         Regex(
             """(?:avl\.?\s*bal(?:ance)?|available\s+bal(?:ance)?|a/c\s*bal(?:ance)?|closing\s+bal(?:ance)?|updated\s+bal(?:ance)?|clear\s+bal(?:ance)?|curr(?:ent)?\s+bal(?:ance)?|bal(?:ance)?|avl\.?\s*lmt|available\s+limit)\s*(?:is|[:=\-])?\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            """(?:avl\.?\s*|available\s+|closing\s+|clear\s+|current\s+)?bal(?:ance)?\s+(?:in|of|for)\s+[^.\n]{2,50}?\b(?:is|[:=\-])\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
             RegexOption.IGNORE_CASE
         ),
         Regex(
@@ -160,7 +172,7 @@ object TransactionSmsParser {
     private val foodKeywords = listOf(
         "swiggy", "zomato", "blinkit", "zepto", "instamart", "bigbasket", "dmart",
         "mcdonald", "kfc", "domino", "pizza", "burger", "starbucks", "cafe", "coffee",
-        "chai", "tea", "restaurant", "bakery", "eatery", "dining", "eatfit", "dunzo",
+        "chai", "tea ", " tea", "restaurant", "bakery", "eatery", "dining", "eatfit", "dunzo",
         "grocer", "supermarket", "fresh", "biryani", "kitchen", "foods", "sweet", "haldiram"
     )
 
@@ -189,6 +201,53 @@ object TransactionSmsParser {
         "hospital", "clinic", "doctor", "dental", "diagnostic", "pathology", "lab",
         "gym", "fitness", "health", "wellness"
     )
+
+    private val entertainmentKeywords = listOf(
+        "bookmyshow", "pvr", "inox", "cinepolis", "cinema", "movie", "multiplex",
+        "district", "paytm insider", "zomato live", "concert", "theatre", "theater",
+        "steam", "playstation", "psn", "xbox", "nintendo", "gaming", "esports",
+        "bowling", "arcade", "amusement", "wonderla", "imagica", "pub", "brewery",
+        "club", "lounge", "ticket", "event", "entertainment"
+    )
+
+    private val investmentKeywords = listOf(
+        "zerodha", "groww", "kuvera", "coin", "upstox", "angel one", "angelone",
+        "smallcase", "indmoney", "paytm money", "mutual fund", "sip ", "nps",
+        "ppf", "demat", "icici direct", "hdfc sec", "sbi mutual", "nippon", "cams"
+    )
+
+    /**
+     * Parses standalone bank balance enquiry SMS or UPI/Bank app balance-check notifications
+     * (messages that report an authoritative Available Balance without a credit/debit event).
+     */
+    fun parseBalanceSnapshot(title: String, body: String): BalanceSnapshot? {
+        val combined = listOf(title.trim(), body.trim())
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        if (combined.length < 8) return null
+        val lower = combined.lowercase()
+        if (hardIgnoreKeywords.any { lower.contains(it) }) return null
+        if (promoIgnoreKeywords.any { lower.contains(it) }) return null
+
+        val balance = extractAvailableBalance(combined) ?: return null
+        val last4 = last4Patterns.firstNotNullOfOrNull { regex ->
+            regex.find(combined)?.groupValues?.getOrNull(1)
+        }
+        val detectedBank = IndianBankDirectory.detectFromSms(title, body)?.name
+        if (last4.isNullOrBlank() && detectedBank == null) return null
+
+        val isCardHint = cardHintRegex.containsMatchIn(combined)
+        return BalanceSnapshot(
+            balance = balance,
+            last4Digits = last4,
+            detectedBankName = detectedBank,
+            isCardHint = isCardHint,
+            rawText = combined
+        )
+    }
 
     fun parse(title: String, body: String, timestamp: Long = System.currentTimeMillis()): ParsedTransaction? {
         val combined = listOf(title.trim(), body.trim())
@@ -301,6 +360,12 @@ object TransactionSmsParser {
         if (foodKeywords.any { hay.contains(it) }) {
             return TransactionCategory.FOOD
         }
+        if (entertainmentKeywords.any { hay.contains(it) }) {
+            return TransactionCategory.ENTERTAINMENT
+        }
+        if (investmentKeywords.any { hay.contains(it) }) {
+            return TransactionCategory.INVESTMENT
+        }
         if (travelKeywords.any { hay.contains(it) }) {
             return TransactionCategory.TRAVEL
         }
@@ -314,9 +379,6 @@ object TransactionSmsParser {
             return TransactionCategory.SHOPPING
         }
         if (type == TransactionType.CREDIT) {
-            return TransactionCategory.TRANSFER
-        }
-        if (hay.contains("upi") || hay.contains("imps") || hay.contains("neft") || hay.contains("@")) {
             return TransactionCategory.TRANSFER
         }
         return TransactionCategory.OTHER

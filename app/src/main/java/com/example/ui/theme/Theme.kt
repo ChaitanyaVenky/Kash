@@ -28,6 +28,8 @@ data class VaultPalette(
     val brandOn: Color,
     val brandSoft: Color,
     val brandInk: Color,
+    val sky: Color,
+    val skySoft: Color,
     val positive: Color,
     val positiveSoft: Color,
     val negative: Color,
@@ -41,7 +43,7 @@ data class VaultPalette(
     val pillActiveText: Color
 )
 
-private val CarbonDarkVaultPalette = VaultPalette(
+private val ObsidianDarkVaultPalette = VaultPalette(
     isDark = true,
     canvas = CarbonCanvas,
     card = CarbonCard,
@@ -51,10 +53,12 @@ private val CarbonDarkVaultPalette = VaultPalette(
     border = CarbonBorder,
     hairline = CarbonHairline,
     shadow = CarbonHardShadow,
-    brand = VaultSky,
-    brandOn = VaultSkyOnPrimary,
-    brandSoft = VaultSkySoft,
-    brandInk = VaultSkyInk,
+    brand = VaultMint,
+    brandOn = VaultMintOnPrimary,
+    brandSoft = VaultMintSoft,
+    brandInk = VaultMintInk,
+    sky = VaultSky,
+    skySoft = VaultSkySoft,
     positive = MintSignal,
     positiveSoft = MintSignalSoft,
     negative = CoralSignal,
@@ -64,8 +68,8 @@ private val CarbonDarkVaultPalette = VaultPalette(
     bannerPositive = BannerPositiveBg,
     bannerWarning = BannerWarningBg,
     bannerBrand = BannerBrandBg,
-    pillActiveBg = CarbonInk,
-    pillActiveText = CarbonCanvas
+    pillActiveBg = VaultMint,
+    pillActiveText = VaultMintOnPrimary
 )
 
 private val MistLightVaultPalette = VaultPalette(
@@ -78,24 +82,26 @@ private val MistLightVaultPalette = VaultPalette(
     border = MistBorder,
     hairline = MistHairline,
     shadow = MistHardShadow,
-    brand = VaultSkyLight,
-    brandOn = VaultSkyLightOnPrimary,
-    brandSoft = VaultSkyLightSoft,
-    brandInk = VaultSkyLightInk,
+    brand = VaultMintLight,
+    brandOn = VaultMintLightOnPrimary,
+    brandSoft = VaultMintLightSoft,
+    brandInk = VaultMintLightInk,
+    sky = VaultSkyLight,
+    skySoft = VaultSkyLightSoft,
     positive = CreditMint,
     positiveSoft = CreditMintContainer,
     negative = DebitCrimson,
     negativeSoft = DebitCrimsonContainer,
     warning = WarningAmber,
     warningSoft = WarningAmberContainer,
-    bannerPositive = BannerPositiveBg,
-    bannerWarning = BannerWarningBg,
-    bannerBrand = BannerBrandBg,
-    pillActiveBg = MistInk,
-    pillActiveText = MistCard
+    bannerPositive = CreditMintContainer,
+    bannerWarning = WarningAmberContainer,
+    bannerBrand = VaultSkyLightSoft,
+    pillActiveBg = VaultMintLight,
+    pillActiveText = VaultMintLightOnPrimary
 )
 
-val LocalVaultColors = staticCompositionLocalOf { CarbonDarkVaultPalette }
+val LocalVaultColors = staticCompositionLocalOf { ObsidianDarkVaultPalette }
 
 object VaultTheme {
     val colors: VaultPalette
@@ -103,14 +109,14 @@ object VaultTheme {
 }
 
 private val DarkColorScheme = darkColorScheme(
-    primary = VaultSky,
-    onPrimary = VaultSkyOnPrimary,
-    primaryContainer = VaultSkySoft,
-    onPrimaryContainer = VaultSkyInk,
-    secondary = MintSignal,
-    onSecondary = CarbonCanvas,
-    secondaryContainer = MintSignalSoft,
-    onSecondaryContainer = MintSignal,
+    primary = VaultMint,
+    onPrimary = VaultMintOnPrimary,
+    primaryContainer = VaultMintSoft,
+    onPrimaryContainer = VaultMintInk,
+    secondary = VaultSky,
+    onSecondary = VaultSkyOnPrimary,
+    secondaryContainer = VaultSkySoft,
+    onSecondaryContainer = VaultSkyInk,
     tertiary = AmberSignal,
     onTertiary = CarbonCanvas,
     tertiaryContainer = AmberSignalSoft,
@@ -133,14 +139,14 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = VaultSkyLight,
-    onPrimary = VaultSkyLightOnPrimary,
-    primaryContainer = VaultSkyLightSoft,
-    onPrimaryContainer = VaultSkyLightInk,
-    secondary = CreditMint,
-    onSecondary = MistCard,
-    secondaryContainer = CreditMintContainer,
-    onSecondaryContainer = MistInk,
+    primary = VaultMintLight,
+    onPrimary = VaultMintLightOnPrimary,
+    primaryContainer = VaultMintLightSoft,
+    onPrimaryContainer = VaultMintLightInk,
+    secondary = VaultSkyLight,
+    onSecondary = VaultSkyLightOnPrimary,
+    secondaryContainer = VaultSkyLightSoft,
+    onSecondaryContainer = VaultSkyLightInk,
     tertiary = WarningAmber,
     onTertiary = MistCard,
     tertiaryContainer = WarningAmberContainer,
@@ -163,11 +169,11 @@ private val LightColorScheme = lightColorScheme(
 )
 
 val KashShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(14.dp),
-    extraLarge = RoundedCornerShape(18.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
@@ -176,7 +182,7 @@ fun KashTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val vaultPalette = if (darkTheme) CarbonDarkVaultPalette else MistLightVaultPalette
+    val vaultPalette = if (darkTheme) ObsidianDarkVaultPalette else MistLightVaultPalette
 
     CompositionLocalProvider(LocalVaultColors provides vaultPalette) {
         MaterialTheme(

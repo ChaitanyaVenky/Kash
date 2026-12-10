@@ -38,7 +38,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
@@ -122,6 +124,7 @@ fun DashboardScreen(
     onDismissSmsSyncMessage: () -> Unit,
     onAddTransactionClick: () -> Unit,
     onTransactionClick: (TransactionRecord) -> Unit,
+    onQuickCategorize: (TransactionRecord, TransactionCategory) -> Unit = { _, _ -> },
     onNavigateToAccounts: () -> Unit,
     onNavigateToCommitments: () -> Unit,
     modifier: Modifier = Modifier
@@ -154,7 +157,7 @@ fun DashboardScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Brand Header — Kash
+                // Brand Header — Kash (Stitch Obsidian Mint)
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -165,53 +168,78 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            VaultBrandMark(size = 38.dp)
-                            Column {
-                                Text(
-                                    text = "Kash",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = colors.ink
-                                )
-                                Text(
-                                    text = "${state.bankAccounts.size} BANKS · ${state.creditCards.size} CARDS · ON-DEVICE",
-                                    style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
-                                    color = colors.inkMuted
-                                )
-                            }
+                            VaultBrandMark(size = 36.dp)
+                            Text(
+                                text = "Kash",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.ink
+                            )
                         }
 
-                        if (state.hasSmsPermission) {
-                            if (state.isSyncingSms) {
-                                Box(
-                                    modifier = Modifier.size(40.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.5.dp,
-                                        color = colors.brand
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(colors.brandSoft)
+                                    .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.3f)), RoundedCornerShape(50))
+                                    .padding(horizontal = 9.dp, vertical = 5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Shield,
+                                    contentDescription = "Offline Safe",
+                                    tint = colors.brand,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = "OFFLINE SAFE",
+                                    style = MonoMicroLabelStyle.copy(fontSize = 9.sp),
+                                    color = colors.brand
+                                )
+                            }
+
+                            if (state.hasSmsPermission) {
+                                if (state.isSyncingSms) {
+                                    Box(
+                                        modifier = Modifier.size(38.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = colors.brand
+                                        )
+                                    }
+                                } else {
+                                    VaultSquareIconButton(
+                                        icon = Icons.Filled.Sync,
+                                        contentDescription = "Refresh Ledger",
+                                        onClick = onSyncLocalSms,
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .testTag("sync_local_sms_button")
                                     )
                                 }
-                            } else {
-                                VaultSquareIconButton(
-                                    icon = Icons.Filled.Sync,
-                                    contentDescription = "Refresh Ledger",
-                                    onClick = onSyncLocalSms,
-                                    modifier = Modifier.testTag("sync_local_sms_button")
-                                )
                             }
                         }
                     }
                 }
 
-                // 1. Tactile Hero Ledger Card
+                // 1. Hero Net Worth Card (Stitch Obsidian Mint with ambient glow)
                 item {
                     HeroLedgerCard(
                         netBankBalance = state.totalNetBankBalance,
+                        payCycleLabel = state.payCycleLabel,
                         monthlyIncome = state.monthlyIncome,
                         monthlySpend = state.monthlySpend,
                         availableCreditLimit = state.totalAvailableCreditLimit,
                         actualCreditLimit = state.totalActualCreditLimit,
+                        cardsCount = state.creditCards.size,
+                        nextDue = state.upcomingDues.firstOrNull(),
                         upcomingDuesCount = state.upcomingDues.size,
                         upcomingDuesTotal = state.upcomingDues.sumOf { it.commitment.amount },
                         onAccountsClick = onNavigateToAccounts,
@@ -284,6 +312,17 @@ fun DashboardScreen(
                         onConfirmRecurring = { kind -> onConfirmRecurring(suggestion.id, kind) },
                         onDismiss = { onDismissSuggestion(suggestion.id) }
                     )
+                }
+
+                // 4b. Quick-Categorize Prompt for Uncategorized Auto-Captured Transactions
+                if (state.uncategorizedTransactions.isNotEmpty()) {
+                    item {
+                        UncategorizedPromptCard(
+                            transactions = state.uncategorizedTransactions,
+                            onCategorize = onQuickCategorize,
+                            onOpenEditor = onTransactionClick
+                        )
+                    }
                 }
 
                 // 5. Upcoming EMIs & Subscriptions (within 7 days)
@@ -395,12 +434,14 @@ fun DashboardScreen(
                         ) {
                             listOf(
                                 TransactionCategory.FOOD,
-                                TransactionCategory.TRAVEL,
+                                TransactionCategory.ENTERTAINMENT,
                                 TransactionCategory.SUBSCRIPTION,
                                 TransactionCategory.EMI,
+                                TransactionCategory.TRAVEL,
                                 TransactionCategory.SHOPPING,
                                 TransactionCategory.BILLS,
                                 TransactionCategory.HEALTH,
+                                TransactionCategory.INVESTMENT,
                                 TransactionCategory.SALARY
                             ).forEach { cat ->
                                 VaultPillChip(
@@ -671,7 +712,10 @@ private fun SpendAnalyticsCard(
                         val linePath = Path().apply {
                             moveTo(points.first().x, points.first().y)
                             for (i in 1 until points.size) {
-                                lineTo(points[i].x, points[i].y)
+                                val prev = points[i - 1]
+                                val curr = points[i]
+                                val midX = (prev.x + curr.x) / 2f
+                                cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
                             }
                         }
 
@@ -741,15 +785,12 @@ fun VaultFab(
     modifier: Modifier = Modifier
 ) {
     val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(14.dp)
     Box(
         modifier = modifier
-            .padding(end = 3.dp, bottom = 3.dp)
             .size(56.dp)
-            .vaultHardShadow(cornerRadius = 14.dp, offset = 3.dp, shadowColor = colors.brand)
-            .clip(shape)
+            .clip(CircleShape)
             .background(colors.pillActiveBg)
-            .border(BorderStroke(1.5.dp, colors.border), shape)
+            .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.5f)), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -765,122 +806,220 @@ fun VaultFab(
 @Composable
 private fun HeroLedgerCard(
     netBankBalance: Double,
+    payCycleLabel: String,
     monthlyIncome: Double,
     monthlySpend: Double,
     availableCreditLimit: Double,
     actualCreditLimit: Double,
+    cardsCount: Int,
+    nextDue: CommitmentUiItem?,
     upcomingDuesCount: Int,
     upcomingDuesTotal: Double,
     onAccountsClick: () -> Unit,
     onCommitmentsClick: () -> Unit
 ) {
     val colors = VaultTheme.colors
+    val savingsProgress = if (monthlyIncome > 0.0) {
+        ((monthlyIncome - monthlySpend) / monthlyIncome).toFloat().coerceIn(0f, 1f)
+    } else 0f
+    val savedPct = (savingsProgress * 100).toInt()
 
-    VaultCard(
-        modifier = Modifier.fillMaxWidth(),
-        shadowOffset = 3.dp,
-        contentPadding = PaddingValues(16.dp)
-    ) {
-        Row(
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        VaultCard(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            heroGlow = true,
+            cornerRadius = 22.dp,
+            contentPadding = PaddingValues(20.dp)
         ) {
-            Text(
-                text = "NET BANK BALANCE",
-                style = MonoMicroLabelStyle,
-                color = colors.inkMuted
-            )
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colors.brandSoft)
-                    .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.5f)), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(colors.brand)
-                )
                 Text(
-                    text = "LOCAL",
-                    style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
-                    color = colors.brandInk
+                    text = "TOTAL LIQUID BALANCE",
+                    style = MonoMicroLabelStyle.copy(fontSize = 10.5.sp),
+                    color = colors.inkMuted
+                )
+                if (payCycleLabel.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.well.copy(alpha = 0.85f))
+                            .border(BorderStroke(1.dp, colors.border.copy(alpha = 0.6f)), RoundedCornerShape(50))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = payCycleLabel,
+                            style = MonoMicroLabelStyle.copy(fontSize = 9.5.sp),
+                            color = colors.inkMuted
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = Formatters.formatInr(netBankBalance, showDecimals = false),
+                style = MonoTabularStyle.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-1.0).sp
+                ),
+                color = colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("dashboard_net_bank_balance")
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HeroMetricTile(
+                    label = "INFLOW",
+                    value = "+${Formatters.formatCompactInr(monthlyIncome)}",
+                    containerColor = colors.positiveSoft,
+                    accentColor = colors.positive,
+                    modifier = Modifier.weight(1f),
+                    valueTestTag = "dashboard_monthly_income"
+                )
+                HeroMetricTile(
+                    label = "SPENT",
+                    value = "-${Formatters.formatCompactInr(monthlySpend)}",
+                    containerColor = colors.negativeSoft,
+                    accentColor = colors.negative,
+                    modifier = Modifier.weight(1f),
+                    valueTestTag = "dashboard_monthly_spend"
+                )
+            }
+
+            if (monthlyIncome > 0.0) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Monthly Savings",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkMuted
+                    )
+                    Text(
+                        text = "$savedPct% saved",
+                        style = MonoMicroLabelStyle.copy(fontSize = 10.5.sp),
+                        color = colors.brand
+                    )
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                VaultProgressBar(
+                    progress = savingsProgress,
+                    fillColor = colors.brand,
+                    height = 6.dp
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = Formatters.formatInr(netBankBalance, showDecimals = false),
-            style = MonoTabularStyle.copy(
-                fontSize = 30.sp,
-                lineHeight = 36.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.8).sp
-            ),
-            color = colors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag("dashboard_net_bank_balance")
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(thickness = 1.dp, color = colors.hairline)
-        Spacer(modifier = Modifier.height(12.dp))
-
+        // Quick Glance 2-Column Strip (Upcoming Due + Credit Available)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HeroMetricTile(
-                label = "CYCLE IN",
-                value = Formatters.formatCompactInr(monthlyIncome),
-                containerColor = colors.positiveSoft,
-                accentColor = colors.positive,
+            VaultCard(
                 modifier = Modifier.weight(1f),
-                valueTestTag = "dashboard_monthly_income"
-            )
-            HeroMetricTile(
-                label = "CYCLE SPEND",
-                value = Formatters.formatCompactInr(monthlySpend),
-                containerColor = colors.negativeSoft,
-                accentColor = colors.negative,
+                cornerRadius = 18.dp,
+                onClick = onCommitmentsClick,
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Upcoming Due",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.warning
+                    )
+                    VaultIconBadge(
+                        icon = Icons.Filled.Schedule,
+                        contentDescription = "Upcoming Due",
+                        containerColor = colors.warningSoft,
+                        iconTint = colors.warning,
+                        size = 28.dp
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = nextDue?.commitment?.name ?: if (upcomingDuesCount > 0) "$upcomingDuesCount Dues" else "All Clear",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = if (nextDue != null) {
+                        "${Formatters.formatCompactInr(nextDue.commitment.amount)} · ${Formatters.formatDueLabel(nextDue.daysUntilDue)}"
+                    } else if (upcomingDuesCount > 0) {
+                        Formatters.formatCompactInr(upcomingDuesTotal)
+                    } else {
+                        "No dues in 7d"
+                    },
+                    style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                    color = colors.warning,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            VaultCard(
                 modifier = Modifier.weight(1f),
-                valueTestTag = "dashboard_monthly_spend"
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            HeroMetricTile(
-                label = if (actualCreditLimit > 0.0) "AVAIL CREDIT" else "CREDIT LIMIT",
-                value = Formatters.formatCompactInr(availableCreditLimit),
-                containerColor = colors.brandSoft,
-                accentColor = colors.brandInk,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onAccountsClick),
-                valueTestTag = "dashboard_available_credit"
-            )
-            HeroMetricTile(
-                label = if (upcomingDuesCount > 0) "DUES ($upcomingDuesCount)" else "DUES (7D)",
-                value = if (upcomingDuesCount > 0) Formatters.formatCompactInr(upcomingDuesTotal) else "₹0",
-                containerColor = colors.warningSoft,
-                accentColor = colors.warning,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onCommitmentsClick)
-            )
+                cornerRadius = 18.dp,
+                onClick = onAccountsClick,
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Credit Avail.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.sky
+                    )
+                    VaultIconBadge(
+                        icon = Icons.Filled.CreditCard,
+                        contentDescription = "Credit Available",
+                        containerColor = colors.skySoft,
+                        iconTint = colors.sky,
+                        size = 28.dp
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = Formatters.formatCompactInr(availableCreditLimit),
+                    style = MonoTabularStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("dashboard_available_credit")
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = if (cardsCount > 0) "Across $cardsCount card${if (cardsCount == 1) "" else "s"}" else if (actualCreditLimit > 0.0) "Limit tracked" else "Tap to manage",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -894,27 +1033,26 @@ private fun HeroMetricTile(
     modifier: Modifier = Modifier,
     valueTestTag: String? = null
 ) {
-    val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(10.dp)
-    Column(
+    val shape = RoundedCornerShape(14.dp)
+    Row(
         modifier = modifier
             .clip(shape)
             .background(containerColor)
-            .border(BorderStroke(1.25.dp, colors.border.copy(alpha = 0.85f)), shape)
+            .border(BorderStroke(1.dp, accentColor.copy(alpha = 0.25f)), shape)
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
-            color = accentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            style = MonoMicroLabelStyle.copy(fontSize = 9.5.sp),
+            color = accentColor.copy(alpha = 0.85f),
+            maxLines = 1
         )
         Text(
             text = value,
-            style = MonoTabularStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
-            color = colors.ink,
+            style = MonoTabularStyle.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
+            color = accentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = if (valueTestTag != null) Modifier.testTag(valueTestTag) else Modifier
@@ -1042,6 +1180,118 @@ private fun CashflowStatRow(
             style = MonoTabularStyle.copy(fontSize = 14.sp),
             color = valueColor
         )
+    }
+}
+
+@Composable
+private fun UncategorizedPromptCard(
+    transactions: List<TransactionRecord>,
+    onCategorize: (TransactionRecord, TransactionCategory) -> Unit,
+    onOpenEditor: (TransactionRecord) -> Unit
+) {
+    val colors = VaultTheme.colors
+    val target = transactions.firstOrNull() ?: return
+    val quickCategories = remember {
+        listOf(
+            TransactionCategory.FOOD,
+            TransactionCategory.ENTERTAINMENT,
+            TransactionCategory.SUBSCRIPTION,
+            TransactionCategory.EMI,
+            TransactionCategory.TRAVEL,
+            TransactionCategory.SHOPPING,
+            TransactionCategory.BILLS,
+            TransactionCategory.HEALTH,
+            TransactionCategory.INVESTMENT,
+            TransactionCategory.TRANSFER
+        )
+    }
+
+    VaultCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("uncategorized_prompt_card"),
+        borderColor = colors.warning.copy(alpha = 0.45f),
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(16.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatusBadge(
+                        text = "NEEDS TYPE (${transactions.size})",
+                        containerColor = colors.warningSoft,
+                        contentColor = colors.warning
+                    )
+                    Text(
+                        text = "What was this spend?",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.ink
+                    )
+                }
+                TextButton(
+                    onClick = { onOpenEditor(target) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = "EDIT",
+                        style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                        color = colors.brand
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.well)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = target.merchantOrPayee,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = Formatters.formatDateTime(target.timestamp).uppercase(),
+                        style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                        color = colors.inkMuted
+                    )
+                }
+                Text(
+                    text = Formatters.formatInr(target.amount),
+                    style = MonoTabularStyle.copy(fontSize = 15.sp),
+                    color = if (target.type == TransactionType.CREDIT) colors.positive else colors.negative
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                quickCategories.forEach { cat ->
+                    VaultPillChip(
+                        label = cat.displayName,
+                        selected = false,
+                        onClick = { onCategorize(target, cat) }
+                    )
+                }
+            }
+        }
     }
 }
 

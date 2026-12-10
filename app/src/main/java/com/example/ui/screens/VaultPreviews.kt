@@ -168,3 +168,57 @@ private fun PreviewSettingsCarbon() {
         )
     }
 }
+
+@Preview(name = "Kash — Accounts Carbon", showBackground = true, showSystemUi = true)
+@Composable
+private fun PreviewAccountsCarbon() {
+    val sample = previewSampleState()
+    KashTheme(darkTheme = true) {
+        AccountsScreen(
+            accounts = sample.bankAccounts,
+            totalNetBalance = sample.totalNetBankBalance,
+            hasSmsPermission = true,
+            isSyncingSms = false,
+            onSyncSms = {},
+            onRequestSmsPermission = {},
+            onSaveAccount = {},
+            onAdjustBalance = { _, _ -> },
+            onDeleteAccount = {}
+        )
+    }
+}
+
+@Preview(name = "Kash — Card Vault Carbon", showBackground = true, showSystemUi = true)
+@Composable
+private fun PreviewCardVaultCarbon() {
+    val sample = previewSampleState()
+    KashTheme(darkTheme = true) {
+        CardVaultScreen(
+            cards = sample.creditCards,
+            unlockedSecrets = emptyMap(),
+            clipboardCountdown = null,
+            onSaveCard = { _, _, _, _ -> },
+            onDeleteCard = {},
+            onRequestUnlockCard = {},
+            onLockAllCards = {},
+            onCopyField = { _, _ -> },
+            onClearClipboardNow = {},
+            getExistingSecretForEdit = { null }
+        )
+    }
+}
+
+@Preview(name = "Kash — Commitments Carbon", showBackground = true, showSystemUi = true)
+@Composable
+private fun PreviewCommitmentsCarbon() {
+    val sample = previewSampleState()
+    KashTheme(darkTheme = true) {
+        CommitmentsScreen(
+            commitments = sample.commitments,
+            bankAccounts = sample.bankAccounts,
+            creditCards = sample.creditCards,
+            onSaveCommitment = {},
+            onDeleteCommitment = {}
+        )
+    }
+}

@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -88,6 +90,11 @@ fun CommitmentsScreen(
     val colors = VaultTheme.colors
     var editingItem by remember { mutableStateOf<RecurringCommitment?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var kindFilter by remember { mutableStateOf<CommitmentKind?>(null) }
+
+    val filteredCommitments = remember(commitments, kindFilter) {
+        if (kindFilter == null) commitments else commitments.filter { it.commitment.kind == kindFilter }
+    }
 
     val monthlyTotal = commitments.sumOf { item ->
         if (item.commitment.frequency == CommitmentFrequency.MONTHLY) {
@@ -96,6 +103,7 @@ fun CommitmentsScreen(
             item.commitment.amount / 12.0
         }
     }
+    val dueSoonCount = commitments.count { it.isDueSoon }
     val lowBalanceCount = commitments.count { it.isLowBalance }
 
     Scaffold(
@@ -129,59 +137,119 @@ fun CommitmentsScreen(
             ) {
                 item {
                     SectionHeader(
-                        title = "EMIs & Subs",
-                        subtitle = "${commitments.size} TRACKED · DAILY LOW-BALANCE CHECK"
+                        title = "EMIs & Bills",
+                        subtitle = "100% OFFLINE · AUTO-TRACKED COMMITMENTS",
+                        trailing = {
+                            StatusBadge(
+                                text = "LOCAL VAULT",
+                                containerColor = colors.brandSoft,
+                                contentColor = colors.brand
+                            )
+                        }
                     )
                 }
 
-                // Summary Card
+                // Hero Summary Card with Segmented Filter (Stitch Obsidian Mint)
                 item {
                     VaultCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shadowOffset = 3.dp,
-                        contentPadding = PaddingValues(16.dp)
+                        heroGlow = true,
+                        cornerRadius = 22.dp,
+                        contentPadding = PaddingValues(20.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "MONTHLY EQUIVALENT",
-                                    style = MonoMicroLabelStyle,
-                                    color = colors.inkMuted
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = Formatters.formatInr(monthlyTotal, showDecimals = false),
-                                    style = MonoTabularStyle.copy(
-                                        fontSize = 30.sp,
-                                        lineHeight = 36.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = (-0.8).sp
-                                    ),
-                                    color = colors.ink
-                                )
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "MONTHLY COMMITMENTS",
+                                        style = MonoMicroLabelStyle.copy(fontSize = 10.5.sp),
+                                        color = colors.inkMuted
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        Text(
+                                            text = Formatters.formatInr(monthlyTotal, showDecimals = false),
+                                            style = MonoTabularStyle.copy(
+                                                fontSize = 32.sp,
+                                                lineHeight = 38.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                letterSpacing = (-1.0).sp
+                                            ),
+                                            color = colors.ink
+                                        )
+                                        Text(
+                                            text = " /mo",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.inkMuted,
+                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        )
+                                    }
+                                }
+                                if (lowBalanceCount > 0) {
+                                    StatusBadge(
+                                        text = "$lowBalanceCount SHORTFALL",
+                                        containerColor = colors.negativeSoft,
+                                        contentColor = colors.negative
+                                    )
+                                } else {
+                                    StatusBadge(
+                                        text = "${commitments.size} ACTIVE · $dueSoonCount DUE SOON",
+                                        containerColor = colors.brandSoft,
+                                        contentColor = colors.brand
+                                    )
+                                }
                             }
-                            if (lowBalanceCount > 0) {
-                                StatusBadge(
-                                    text = "$lowBalanceCount SHORTFALL",
-                                    containerColor = colors.negativeSoft,
-                                    contentColor = colors.negative
-                                )
-                            } else {
-                                StatusBadge(
-                                    text = "FUNDED",
-                                    containerColor = colors.positiveSoft,
-                                    contentColor = colors.positive
-                                )
+
+                            // 3-way segmented filter: All / EMIs / Subscriptions
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.well)
+                                    .padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                listOf(
+                                    null to "All",
+                                    CommitmentKind.EMI to "EMIs",
+                                    CommitmentKind.SUBSCRIPTION to "Subscriptions"
+                                ).forEach { (kind, label) ->
+                                    val selected = kindFilter == kind
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (selected) colors.card else Color.Transparent)
+                                            .border(
+                                                width = if (selected) 1.dp else 0.dp,
+                                                color = if (selected) colors.border else Color.Transparent,
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                            .clickable { kindFilter = kind }
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            color = if (selected) colors.ink else colors.inkMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                if (commitments.isEmpty()) {
+                if (filteredCommitments.isEmpty()) {
                     item {
                         VaultCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -223,7 +291,7 @@ fun CommitmentsScreen(
                         }
                     }
                 } else {
-                    items(commitments, key = { "commitment_${it.commitment.id}" }) { item ->
+                    items(filteredCommitments, key = { "commitment_${it.commitment.id}" }) { item ->
                         CommitmentCard(
                             item = item,
                             onClick = {

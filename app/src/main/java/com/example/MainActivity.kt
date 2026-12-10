@@ -8,10 +8,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -371,6 +376,7 @@ private fun KashRoot(
                                 editingTransaction = tx
                                 showTransactionDialog = true
                             },
+                            onQuickCategorize = viewModel::quickCategorizeTransaction,
                             onNavigateToAccounts = { navigateToTab(AccountsRoute) },
                             onNavigateToCommitments = { navigateToTab(CommitmentsRoute) }
                         )
@@ -519,17 +525,25 @@ private fun VaultBottomNavBar(
     onSelect: (NavTabItem<out Any>) -> Unit
 ) {
     val colors = VaultTheme.colors
-    Column(
+    val dockShape = RoundedCornerShape(32.dp)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.card)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, colors.canvas.copy(alpha = 0.96f))
+                )
+            )
             .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        HorizontalDivider(thickness = 1.5.dp, color = colors.border)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 8.dp),
+                .clip(dockShape)
+                .background(colors.card.copy(alpha = 0.95f))
+                .border(BorderStroke(1.dp, colors.border.copy(alpha = 0.85f)), dockShape)
+                .padding(horizontal = 8.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -540,34 +554,39 @@ private fun VaultBottomNavBar(
                     modifier = Modifier
                         .weight(1f)
                         .testTag(tab.testTag)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            if (selected) {
+                                colors.brand.copy(alpha = if (colors.isDark) 0.16f else 0.14f)
+                            } else {
+                                Color.Transparent
+                            }
+                        )
+                        .border(
+                            width = if (selected) 1.dp else 0.dp,
+                            color = if (selected) colors.brand.copy(alpha = 0.35f) else Color.Transparent,
+                            shape = RoundedCornerShape(24.dp)
+                        )
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             onClick = { onSelect(tab) }
                         )
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (selected) colors.pillActiveBg else colors.card)
-                            .padding(horizontal = 14.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
-                            tint = if (selected) colors.pillActiveText else colors.inkMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                        contentDescription = tab.label,
+                        tint = if (selected) colors.brand else colors.inkMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = tab.label.uppercase(),
-                        style = MonoMicroLabelStyle.copy(fontSize = 9.5.sp),
-                        color = if (selected) colors.ink else colors.inkMuted,
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = if (selected) colors.brand else colors.inkMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

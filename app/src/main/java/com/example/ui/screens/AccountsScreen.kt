@@ -30,7 +30,9 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -127,45 +129,78 @@ fun AccountsScreen(
                 item {
                     SectionHeader(
                         title = "Bank Accounts",
-                        subtitle = "${accounts.size} LINKED · UPDATED FROM LOCAL SMS"
+                        trailing = {
+                            if (hasSmsPermission) {
+                                VaultOutlineButton(
+                                    text = if (isSyncingSms) "Syncing..." else "SMS Sync",
+                                    icon = Icons.Filled.Sync,
+                                    enabled = !isSyncingSms,
+                                    onClick = onSyncSms,
+                                    containerColor = colors.skySoft,
+                                    contentColor = colors.sky
+                                )
+                            } else {
+                                VaultOutlineButton(
+                                    text = "Allow SMS",
+                                    icon = Icons.Filled.Sync,
+                                    onClick = onRequestSmsPermission,
+                                    containerColor = colors.skySoft,
+                                    contentColor = colors.sky
+                                )
+                            }
+                        }
                     )
                 }
 
-                // Total Balance Summary Card with 1-tap Sync SMS
+                // Hero Net Bank Balance Card (Stitch Obsidian Mint)
                 item {
                     VaultCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shadowOffset = 3.dp,
-                        contentPadding = PaddingValues(16.dp)
+                        heroGlow = true,
+                        cornerRadius = 22.dp,
+                        contentPadding = PaddingValues(20.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(
-                                        text = "TOTAL NET BALANCE",
-                                        style = MonoMicroLabelStyle,
-                                        color = colors.inkMuted
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = Formatters.formatInr(totalNetBalance, showDecimals = false),
-                                        style = MonoTabularStyle.copy(
-                                            fontSize = 30.sp,
-                                            lineHeight = 36.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            letterSpacing = (-0.8).sp
-                                        ),
-                                        color = colors.ink
-                                    )
-                                }
+                                Text(
+                                    text = "NET BANK BALANCE",
+                                    style = MonoMicroLabelStyle.copy(fontSize = 10.5.sp),
+                                    color = colors.inkMuted
+                                )
                                 StatusBadge(
-                                    text = "${accounts.size} ${if (accounts.size == 1) "BANK" else "BANKS"}",
-                                    containerColor = colors.brandSoft,
-                                    contentColor = colors.brandInk
+                                    text = "OFFLINE",
+                                    containerColor = colors.well,
+                                    contentColor = colors.brand
+                                )
+                            }
+                            Text(
+                                text = Formatters.formatInr(totalNetBalance, showDecimals = false),
+                                style = MonoTabularStyle.copy(
+                                    fontSize = 34.sp,
+                                    lineHeight = 40.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = (-1.0).sp
+                                ),
+                                color = colors.ink
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(colors.brand)
+                                )
+                                Text(
+                                    text = "${accounts.size} Indian ${if (accounts.size == 1) "Account" else "Accounts"} Linked · Local SMS Sync",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.inkMuted
                                 )
                             }
                         }

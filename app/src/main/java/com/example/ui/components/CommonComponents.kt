@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -85,52 +87,53 @@ import com.example.ui.theme.VaultTheme
 import com.example.util.Formatters
 
 /**
- * Tactile solid offset drop shadow (Droplert-style printed editorial card craft).
- * Draws a crisp non-blurred ink shadow shifted by [offset] to the bottom-right.
+ * Legacy helper retained for source compatibility; modern Stitch Obsidian Mint
+ * cards use tonal elevation, crisp hairline borders, and subtle ambient glows.
  */
 fun Modifier.vaultHardShadow(
-    cornerRadius: Dp = 14.dp,
-    offset: Dp = 2.5.dp,
+    cornerRadius: Dp = 20.dp,
+    offset: Dp = 0.dp,
     shadowColor: Color
-): Modifier = if (offset <= 0.dp) {
-    this
-} else {
-    this.drawBehind {
-        val pxOffset = offset.toPx()
-        val pxRadius = cornerRadius.toPx()
-        drawRoundRect(
-            color = shadowColor,
-            topLeft = Offset(pxOffset, pxOffset),
-            size = size,
-            cornerRadius = CornerRadius(pxRadius, pxRadius)
-        )
-    }
-}
+): Modifier = this
 
 @Composable
 fun VaultCard(
     modifier: Modifier = Modifier,
     containerColor: Color = VaultTheme.colors.card,
     borderColor: Color = VaultTheme.colors.border,
-    borderWidth: Dp = 1.5.dp,
-    cornerRadius: Dp = 14.dp,
-    shadowOffset: Dp = 2.5.dp,
+    borderWidth: Dp = 1.dp,
+    cornerRadius: Dp = 20.dp,
+    shadowOffset: Dp = 0.dp,
+    heroGlow: Boolean = false,
     onClick: (() -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    contentPadding: PaddingValues = PaddingValues(18.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = VaultTheme.colors
     val shape = RoundedCornerShape(cornerRadius)
+    val effectiveBorder = if (colors.isDark) borderColor.copy(alpha = 0.75f) else borderColor
+
     val baseModifier = modifier
-        .padding(end = shadowOffset, bottom = shadowOffset)
-        .vaultHardShadow(
-            cornerRadius = cornerRadius,
-            offset = shadowOffset,
-            shadowColor = colors.shadow
-        )
         .clip(shape)
         .background(containerColor)
-        .border(BorderStroke(borderWidth, borderColor), shape)
+        .then(
+            if (heroGlow) {
+                Modifier.background(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            colors.brand.copy(alpha = if (colors.isDark) 0.16f else 0.10f),
+                            colors.sky.copy(alpha = if (colors.isDark) 0.06f else 0.04f),
+                            Color.Transparent
+                        ),
+                        center = Offset(700f, 80f),
+                        radius = 750f
+                    )
+                )
+            } else {
+                Modifier
+            }
+        )
+        .border(BorderStroke(borderWidth, effectiveBorder), shape)
         .let { if (onClick != null) it.clickable(onClick = onClick) else it }
 
     Column(
@@ -145,15 +148,13 @@ fun VaultBrandMark(
     size: Dp = 38.dp
 ) {
     val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier
-            .padding(end = 2.dp, bottom = 2.dp)
             .size(size)
-            .vaultHardShadow(cornerRadius = 10.dp, offset = 2.dp, shadowColor = colors.brand)
             .clip(shape)
-            .background(Color(0xFF0C1117))
-            .border(BorderStroke(1.5.dp, colors.border), shape),
+            .background(colors.brandSoft)
+            .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.35f)), shape),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -162,7 +163,7 @@ fun VaultBrandMark(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(3.dp)
+                .padding(5.dp)
         )
     }
 }
@@ -176,49 +177,48 @@ fun LocalSmsSetupCard(
 
     VaultCard(
         modifier = modifier.fillMaxWidth(),
-        shadowOffset = 2.5.dp,
-        contentPadding = PaddingValues(0.dp)
+        heroGlow = true,
+        contentPadding = PaddingValues(18.dp)
     ) {
         Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            VaultIconBadge(
+                icon = Icons.Outlined.Sms,
+                contentDescription = "Local SMS Setup",
+                containerColor = colors.skySoft,
+                iconTint = colors.sky,
+                size = 42.dp
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Enable Local SMS Sync",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.ink
+                )
+                Text(
+                    text = "100% OFFLINE AUTO-DETECTION",
+                    style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                    color = colors.sky
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Allow Kash to read bank SMS locally on your phone to auto-detect your accounts, balances, salary cycle date, and keep your ledger updated offline.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.inkMuted
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        VaultPrimaryButton(
+            text = "Allow Local SMS Access",
+            icon = Icons.Outlined.Sms,
+            onClick = onGrantPermission,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.bannerBrand)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Sms,
-                contentDescription = "Local SMS Setup",
-                tint = Color(0xFFFFFFFF),
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = "ENABLE LOCAL SMS SYNC",
-                style = MonoMicroLabelStyle.copy(fontSize = 11.sp),
-                color = Color(0xFFFFFFFF)
-            )
-        }
-        HorizontalDivider(thickness = 1.5.dp, color = colors.border)
-
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Allow Kash to read bank SMS locally on your phone to auto-detect your accounts, balances, salary cycle date, and keep your ledger updated offline.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.inkMuted
-            )
-            VaultPrimaryButton(
-                text = "Allow Local SMS Access",
-                icon = Icons.Outlined.Sms,
-                onClick = onGrantPermission,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("grant_sms_permission_button")
-            )
-        }
+                .testTag("grant_sms_permission_button")
+        )
     }
 }
 
@@ -229,23 +229,22 @@ fun VaultIconBadge(
     containerColor: Color,
     iconTint: Color,
     modifier: Modifier = Modifier,
-    size: Dp = 40.dp
+    size: Dp = 42.dp
 ) {
-    val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(13.dp)
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
             .background(containerColor)
-            .border(BorderStroke(1.25.dp, colors.border), shape),
+            .border(BorderStroke(1.dp, iconTint.copy(alpha = 0.22f)), shape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = iconTint,
-            modifier = Modifier.size(size * 0.5f)
+            modifier = Modifier.size(size * 0.48f)
         )
     }
 }
@@ -256,19 +255,16 @@ fun VaultSquareIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = VaultTheme.colors.card,
+    containerColor: Color = VaultTheme.colors.well,
     iconTint: Color = VaultTheme.colors.ink
 ) {
     val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
-            .padding(end = 2.dp, bottom = 2.dp)
             .size(40.dp)
-            .vaultHardShadow(cornerRadius = 10.dp, offset = 2.dp, shadowColor = colors.shadow)
-            .clip(shape)
+            .clip(CircleShape)
             .background(containerColor)
-            .border(BorderStroke(1.5.dp, colors.border), shape)
+            .border(BorderStroke(1.dp, colors.border.copy(alpha = 0.8f)), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -276,7 +272,7 @@ fun VaultSquareIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = iconTint,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
     }
 }
@@ -292,24 +288,17 @@ fun VaultPrimaryButton(
     contentColor: Color = VaultTheme.colors.pillActiveText
 ) {
     val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(50)
     val effectiveBg = if (enabled) containerColor else colors.well
     val effectiveFg = if (enabled) contentColor else colors.inkMuted
 
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .padding(end = if (enabled) 2.dp else 0.dp, bottom = if (enabled) 2.dp else 0.dp)
-            .vaultHardShadow(
-                cornerRadius = 10.dp,
-                offset = if (enabled) 2.dp else 0.dp,
-                shadowColor = colors.shadow
-            )
+            .heightIn(min = 44.dp)
             .clip(shape)
             .background(effectiveBg)
-            .border(BorderStroke(1.5.dp, colors.border), shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -343,21 +332,21 @@ fun VaultOutlineButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    containerColor: Color = VaultTheme.colors.card,
+    containerColor: Color = VaultTheme.colors.well,
     contentColor: Color = VaultTheme.colors.ink
 ) {
     val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(50)
     val effectiveFg = if (enabled) contentColor else colors.inkMuted
 
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
-            .background(if (enabled) containerColor else colors.well)
-            .border(BorderStroke(1.5.dp, if (enabled) colors.border else colors.hairline), shape)
+            .background(if (enabled) containerColor else colors.well.copy(alpha = 0.5f))
+            .border(BorderStroke(1.dp, if (enabled) colors.border else colors.hairline), shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -371,7 +360,7 @@ fun VaultOutlineButton(
                     tint = effectiveFg,
                     modifier = Modifier.size(15.dp)
                 )
-                Spacer(modifier = Modifier.width(5.dp))
+                Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
                 text = text,
@@ -393,18 +382,19 @@ fun VaultPillChip(
     leadingIcon: ImageVector? = null
 ) {
     val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(8.dp)
-    val bg = if (selected) colors.pillActiveBg else colors.card
-    val fg = if (selected) colors.pillActiveText else colors.ink
+    val shape = RoundedCornerShape(50)
+    val bg = if (selected) colors.pillActiveBg else colors.well
+    val fg = if (selected) colors.pillActiveText else colors.inkMuted
+    val border = if (selected) colors.pillActiveBg else colors.border.copy(alpha = 0.7f)
 
     Row(
         modifier = modifier
             .heightIn(min = 36.dp)
             .clip(shape)
             .background(bg)
-            .border(BorderStroke(1.25.dp, colors.border), shape)
+            .border(BorderStroke(1.dp, border), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -419,7 +409,9 @@ fun VaultPillChip(
         }
         Text(
             text = label,
-            style = MonoMicroLabelStyle.copy(fontSize = 11.sp),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
             color = fg,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -432,10 +424,10 @@ fun VaultProgressBar(
     progress: Float,
     fillColor: Color,
     modifier: Modifier = Modifier,
-    height: Dp = 10.dp
+    height: Dp = 7.dp
 ) {
     val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(50)
     val clamped = progress.coerceIn(0f, 1f)
 
     Box(
@@ -444,14 +436,18 @@ fun VaultProgressBar(
             .height(height)
             .clip(shape)
             .background(colors.well)
-            .border(BorderStroke(1.25.dp, colors.border), shape)
     ) {
         if (clamped > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(clamped)
                     .fillMaxHeight()
-                    .background(fillColor)
+                    .clip(shape)
+                    .background(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(fillColor, fillColor.copy(alpha = 0.8f))
+                        )
+                    )
             )
         }
     }
@@ -882,12 +878,14 @@ fun categoryAccentColor(category: TransactionCategory): Color {
     val colors = VaultTheme.colors
     return when (category) {
         TransactionCategory.FOOD -> colors.warning
-        TransactionCategory.TRAVEL -> colors.brand
+        TransactionCategory.ENTERTAINMENT -> Color(0xFFC084FC)
         TransactionCategory.SUBSCRIPTION -> Color(0xFFA78BFA)
         TransactionCategory.EMI -> colors.negative
+        TransactionCategory.TRAVEL -> colors.sky
         TransactionCategory.SHOPPING -> Color(0xFFF472B6)
         TransactionCategory.BILLS -> Color(0xFF2DD4BF)
         TransactionCategory.HEALTH -> colors.positive
+        TransactionCategory.INVESTMENT -> Color(0xFF34D399)
         TransactionCategory.SALARY -> colors.positive
         TransactionCategory.TRANSFER -> colors.brandInk
         TransactionCategory.OTHER -> colors.inkMuted
@@ -1151,11 +1149,11 @@ fun StatusBadge(
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    borderColor: Color = contentColor.copy(alpha = 0.45f)
+    borderColor: Color = contentColor.copy(alpha = 0.28f)
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(50),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor)
     ) {
@@ -1165,7 +1163,7 @@ fun StatusBadge(
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
 }

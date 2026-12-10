@@ -83,6 +83,7 @@ data class MainUiState(
     val creditCards: List<CreditCardMeta> = emptyList(),
     val allTransactions: List<TransactionRecord> = emptyList(),
     val filteredTransactions: List<TransactionRecord> = emptyList(),
+    val uncategorizedTransactions: List<TransactionRecord> = emptyList(),
     val commitments: List<CommitmentUiItem> = emptyList(),
     val upcomingDues: List<CommitmentUiItem> = emptyList(),
     val pendingSuggestions: List<PendingSuggestion> = emptyList(),
@@ -292,11 +293,16 @@ class MainViewModel(
             matchesType && matchesSource && matchesCategory && matchesQuery
         }
 
+        val uncategorizedTx = core.transactions
+            .filter { !it.isManual && it.category == TransactionCategory.OTHER }
+            .take(5)
+
         MainUiState(
             bankAccounts = core.accounts,
             creditCards = core.cards,
             allTransactions = core.transactions,
             filteredTransactions = filteredTx,
+            uncategorizedTransactions = uncategorizedTx,
             commitments = commitmentItems,
             upcomingDues = upcomingDues,
             pendingSuggestions = core.suggestions,
@@ -499,6 +505,12 @@ class MainViewModel(
     fun deleteBankAccount(accountId: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteBankAccount(accountId)
+        }
+    }
+
+    fun quickCategorizeTransaction(transaction: TransactionRecord, category: TransactionCategory) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateTransaction(transaction.copy(category = category))
         }
     }
 
