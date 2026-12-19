@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -339,8 +340,8 @@ private fun KashRoot(
                                 },
                                 label = {
                                     Text(
-                                        text = tab.label.uppercase(),
-                                        style = MonoMicroLabelStyle.copy(fontSize = 9.5.sp),
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelSmall,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -525,7 +526,7 @@ private fun VaultBottomNavBar(
     onSelect: (NavTabItem<out Any>) -> Unit
 ) {
     val colors = VaultTheme.colors
-    val dockShape = RoundedCornerShape(32.dp)
+    val dockShape = RoundedCornerShape(28.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -540,10 +541,22 @@ private fun VaultBottomNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (!colors.isDark) {
+                        Modifier.shadow(
+                            elevation = 14.dp,
+                            shape = dockShape,
+                            ambientColor = colors.shadow.copy(alpha = 0.08f),
+                            spotColor = colors.shadow.copy(alpha = 0.09f)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
                 .clip(dockShape)
-                .background(colors.card.copy(alpha = 0.95f))
-                .border(BorderStroke(1.dp, colors.border.copy(alpha = 0.85f)), dockShape)
-                .padding(horizontal = 8.dp, vertical = 7.dp),
+                .background(colors.card.copy(alpha = 0.98f))
+                .border(BorderStroke(1.dp, colors.border.copy(alpha = if (colors.isDark) 0.7f else 0.9f)), dockShape)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -554,25 +567,20 @@ private fun VaultBottomNavBar(
                     modifier = Modifier
                         .weight(1f)
                         .testTag(tab.testTag)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(22.dp))
                         .background(
                             if (selected) {
-                                colors.brand.copy(alpha = if (colors.isDark) 0.16f else 0.14f)
+                                colors.brandSoft
                             } else {
                                 Color.Transparent
                             }
-                        )
-                        .border(
-                            width = if (selected) 1.dp else 0.dp,
-                            color = if (selected) colors.brand.copy(alpha = 0.35f) else Color.Transparent,
-                            shape = RoundedCornerShape(24.dp)
                         )
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             onClick = { onSelect(tab) }
                         )
-                        .padding(vertical = 7.dp),
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -580,12 +588,15 @@ private fun VaultBottomNavBar(
                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                         contentDescription = tab.label,
                         tint = if (selected) colors.brand else colors.inkMuted,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = tab.label,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium
+                        ),
                         color = if (selected) colors.brand else colors.inkMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

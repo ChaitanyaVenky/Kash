@@ -155,12 +155,12 @@ class KeystoreVaultManager(context: Context) : VaultSecretStore {
     }
 
     override fun getThemeMode(): AppThemeMode {
-        val raw = encryptedPrefs.getString(KEY_THEME_MODE, AppThemeMode.CARBON.name)
+        val raw = encryptedPrefs.getString(KEY_THEME_MODE, AppThemeMode.LIGHT.name)
         return when (raw) {
             "CARBON", "DARK" -> AppThemeMode.CARBON
             "LIGHT" -> AppThemeMode.LIGHT
             "SYSTEM" -> AppThemeMode.SYSTEM
-            else -> AppThemeMode.CARBON
+            else -> AppThemeMode.LIGHT
         }
     }
 

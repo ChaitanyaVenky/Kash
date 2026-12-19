@@ -107,7 +107,7 @@ data class MainUiState(
     val unlockedSecrets: Map<Long, CreditCardSecret> = emptyMap(),
     val testParserPreview: TestParserPreview = TestParserPreview(),
     val lastAlertCheckTimestamp: Long = 0L,
-    val themeMode: AppThemeMode = AppThemeMode.CARBON,
+    val themeMode: AppThemeMode = AppThemeMode.LIGHT,
     val hasSmsPermission: Boolean = false,
     val isSyncingSms: Boolean = false,
     val lastSmsSyncTimestamp: Long = 0L,

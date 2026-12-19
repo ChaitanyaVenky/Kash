@@ -369,15 +369,15 @@ private fun CommitmentCard(
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         StatusBadge(
-                            text = if (isEmi) "EMI" else "SUB",
+                            text = if (isEmi) "EMI" else "Subscription",
                             containerColor = colors.well,
                             contentColor = colors.inkMuted
                         )
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${c.frequency.displayName.uppercase()} · ${item.linkedLabel.uppercase()}",
-                        style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                        text = "${c.frequency.displayName} · ${item.linkedLabel}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.inkMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -400,19 +400,19 @@ private fun CommitmentCard(
             ) {
                 Column {
                     Text(
-                        text = "DUE ${Formatters.formatDate(c.nextDueDateEpochMs).uppercase()}",
-                        style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                        text = "Due ${Formatters.formatDate(c.nextDueDateEpochMs)}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                         color = colors.inkMuted
                     )
                     val reminderText = when (val d = c.reminderDaysBefore) {
-                        null -> "REMINDER OFF"
-                        0 -> "ALERT · SAME DAY"
-                        1 -> "ALERT · 1D BEFORE"
-                        else -> "ALERT · ${d}D BEFORE"
+                        null -> "Reminder off"
+                        0 -> "Alert on due day"
+                        1 -> "Alert 1 day before"
+                        else -> "Alert $d days before"
                     }
                     Text(
                         text = reminderText,
-                        style = MonoMicroLabelStyle.copy(fontSize = 9.5.sp),
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (c.reminderDaysBefore == null) colors.inkMuted else colors.brand
                     )
                 }

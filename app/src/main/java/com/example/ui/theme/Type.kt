@@ -31,100 +31,102 @@ val JetBrainsMonoFamily = FontFamily(
     Font(R.font.jetbrains_mono_extrabold, FontWeight.ExtraBold)
 )
 
+// Tabular numeric style for ₹ amounts, balances, and masked card numbers
 val MonoTabularStyle = TextStyle(
-    fontFamily = JetBrainsMonoFamily,
+    fontFamily = PlusJakartaSansFamily,
     fontWeight = FontWeight.Bold,
     fontFeatureSettings = "tnum"
 )
 
+// Friendly editorial section/pill label (replaces loud ALL-CAPS monospace)
 val MonoMicroLabelStyle = TextStyle(
-    fontFamily = JetBrainsMonoFamily,
-    fontWeight = FontWeight.Bold,
-    fontSize = 10.5.sp,
-    lineHeight = 14.sp,
-    letterSpacing = 0.9.sp,
+    fontFamily = InterFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 11.5.sp,
+    lineHeight = 15.sp,
+    letterSpacing = 0.15.sp,
     fontFeatureSettings = "tnum"
 )
 
 val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.8).sp
+        lineHeight = 40.sp,
+        letterSpacing = (-0.9).sp,
+        fontFeatureSettings = "tnum"
     ),
     headlineLarge = TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.5).sp
+        fontWeight = FontWeight.Bold,
+        fontSize = 27.sp,
+        lineHeight = 33.sp,
+        letterSpacing = (-0.6).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 21.sp,
-        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
         letterSpacing = (-0.4).sp
     ),
     titleLarge = TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
-        lineHeight = 22.sp,
+        lineHeight = 23.sp,
         letterSpacing = (-0.2).sp
     ),
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 20.sp,
+        lineHeight = 21.sp,
         letterSpacing = (-0.1).sp
     ),
     titleSmall = TextStyle(
         fontFamily = InterFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.5.sp,
-        lineHeight = 18.sp
+        lineHeight = 19.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = InterFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.5.sp,
-        lineHeight = 21.sp
+        fontSize = 15.sp,
+        lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = InterFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.5.sp
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp
     ),
     bodySmall = TextStyle(
         fontFamily = InterFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 16.5.sp
+        lineHeight = 17.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 13.sp,
-        lineHeight = 17.sp,
-        letterSpacing = 0.1.sp
+        fontFamily = InterFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.5.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.4.sp
+        fontFamily = InterFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.5.sp,
+        fontFamily = InterFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.5.sp
+        fontFeatureSettings = "tnum"
     )
 )

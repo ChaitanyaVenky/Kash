@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -106,8 +107,8 @@ import com.example.ui.theme.VaultTheme
 import com.example.util.Formatters
 
 private enum class AnalyticsTab(val label: String) {
-    CATEGORIES("CATEGORIES"),
-    TREND("14D TREND")
+    CATEGORIES("Categories"),
+    TREND("14d Trend")
 }
 
 @Composable
@@ -410,7 +411,7 @@ fun DashboardScreen(
                         ) {
                             TransactionTypeFilter.entries.forEach { filter ->
                                 VaultPillChip(
-                                    label = filter.label.uppercase(),
+                                    label = filter.label,
                                     selected = state.typeFilter == filter,
                                     onClick = { onTypeFilterChange(filter) },
                                     modifier = Modifier.testTag("filter_type_${filter.name.lowercase()}")
@@ -461,14 +462,14 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 VaultPillChip(
-                                    label = "ALL ACCOUNTS",
+                                    label = "All accounts",
                                     selected = state.sourceFilter is SourceFilter.All,
                                     onClick = { onSourceFilterChange(SourceFilter.All) }
                                 )
                                 state.bankAccounts.forEach { bank ->
                                     val selected = (state.sourceFilter as? SourceFilter.Bank)?.accountId == bank.id
                                     VaultPillChip(
-                                        label = "${bank.nickname.uppercase()} · XX${bank.last4Digits}",
+                                        label = "${bank.nickname} · ••${bank.last4Digits}",
                                         selected = selected,
                                         leadingIcon = Icons.Filled.AccountBalance,
                                         onClick = {
@@ -481,7 +482,7 @@ fun DashboardScreen(
                                 state.creditCards.forEach { card ->
                                     val selected = (state.sourceFilter as? SourceFilter.Card)?.cardId == card.id
                                     VaultPillChip(
-                                        label = "${card.cardName.uppercase()} · XX${card.last4Digits}",
+                                        label = "${card.cardName} · ••${card.last4Digits}",
                                         selected = selected,
                                         leadingIcon = Icons.Filled.CreditCard,
                                         onClick = {
@@ -545,15 +546,15 @@ private fun SpendAnalyticsCard(
         ) {
             Column {
                 Text(
-                    text = "SPEND ANALYTICS",
-                    style = MonoMicroLabelStyle,
-                    color = colors.inkMuted
+                    text = "Spending overview",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.ink
                 )
                 if (payCycleLabel.isNotBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = payCycleLabel,
-                        style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.brand
                     )
                 }
@@ -788,9 +789,14 @@ fun VaultFab(
     Box(
         modifier = modifier
             .size(56.dp)
+            .shadow(
+                elevation = if (colors.isDark) 4.dp else 10.dp,
+                shape = CircleShape,
+                ambientColor = colors.brand.copy(alpha = 0.28f),
+                spotColor = colors.brand.copy(alpha = 0.32f)
+            )
             .clip(CircleShape)
             .background(colors.pillActiveBg)
-            .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.5f)), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -837,8 +843,8 @@ private fun HeroLedgerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "TOTAL LIQUID BALANCE",
-                    style = MonoMicroLabelStyle.copy(fontSize = 10.5.sp),
+                    text = "Total balance",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     color = colors.inkMuted
                 )
                 if (payCycleLabel.isNotBlank()) {
@@ -881,7 +887,7 @@ private fun HeroLedgerCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HeroMetricTile(
-                    label = "INFLOW",
+                    label = "Inflow",
                     value = "+${Formatters.formatCompactInr(monthlyIncome)}",
                     containerColor = colors.positiveSoft,
                     accentColor = colors.positive,
@@ -889,7 +895,7 @@ private fun HeroLedgerCard(
                     valueTestTag = "dashboard_monthly_income"
                 )
                 HeroMetricTile(
-                    label = "SPENT",
+                    label = "Spent",
                     value = "-${Formatters.formatCompactInr(monthlySpend)}",
                     containerColor = colors.negativeSoft,
                     accentColor = colors.negative,

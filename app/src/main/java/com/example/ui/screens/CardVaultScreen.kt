@@ -451,8 +451,8 @@ private fun CreditCardVaultCard(
                     }
                     Column {
                         Text(
-                            text = card.bankName.uppercase(),
-                            style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                            text = card.bankName,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                             color = colors.sky
                         )
                         Text(
@@ -469,7 +469,7 @@ private fun CreditCardVaultCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     StatusBadge(
-                        text = if (isUnlocked) "UNLOCKED" else "LOCKED",
+                        text = if (isUnlocked) "Unlocked" else "Locked",
                         containerColor = if (isUnlocked) colors.brandSoft else colors.well,
                         contentColor = if (isUnlocked) colors.brand else colors.inkMuted
                     )
@@ -491,12 +491,12 @@ private fun CreditCardVaultCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "AVAIL ${Formatters.formatInr(card.availableCreditLimit, false)}",
+                        text = "Available ${Formatters.formatInr(card.availableCreditLimit, false)}",
                         style = MonoTabularStyle.copy(fontSize = 13.sp),
                         color = colors.positive
                     )
                     Text(
-                        text = "LIMIT ${Formatters.formatInr(card.actualCreditLimit, false)}",
+                        text = "Limit ${Formatters.formatInr(card.actualCreditLimit, false)}",
                         style = MonoTabularStyle.copy(fontSize = 13.sp),
                         color = colors.inkMuted
                     )

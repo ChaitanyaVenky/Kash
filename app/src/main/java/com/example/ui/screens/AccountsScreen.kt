@@ -359,8 +359,8 @@ private fun BankAccountCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${account.bankName.uppercase()} · XX${account.last4Digits}",
-                        style = MonoMicroLabelStyle.copy(fontSize = 10.5.sp),
+                        text = "${account.bankName} · ••${account.last4Digits}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.inkMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -382,29 +382,28 @@ private fun BankAccountCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "UPDATED VIA LOCAL SMS",
-                    style = MonoMicroLabelStyle.copy(fontSize = 9.5.sp),
+                    text = "Synced via local SMS",
+                    style = MaterialTheme.typography.labelSmall,
                     color = colors.inkMuted
                 )
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(colors.well)
-                        .border(BorderStroke(1.dp, colors.border), RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.brandSoft)
                         .clickable(onClick = onQuickAdjustBalance)
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                        .padding(horizontal = 11.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
                         contentDescription = "Adjust Balance",
                         tint = colors.brand,
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "ADJUST BALANCE",
-                        style = MonoMicroLabelStyle.copy(fontSize = 9.5.sp),
+                        text = "Adjust balance",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = colors.brand
                     )
                 }
@@ -439,8 +438,8 @@ private fun QuickBalanceAdjustDialog(
             Column {
                 Text("Adjust Balance", style = MaterialTheme.typography.titleLarge, color = colors.ink)
                 Text(
-                    text = "${account.bankName.uppercase()} · XX${account.last4Digits}",
-                    style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                    text = "${account.bankName} · ••${account.last4Digits}",
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.inkMuted
                 )
             }

@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -87,11 +88,11 @@ import com.example.ui.theme.VaultTheme
 import com.example.util.Formatters
 
 /**
- * Legacy helper retained for source compatibility; modern Stitch Obsidian Mint
- * cards use tonal elevation, crisp hairline borders, and subtle ambient glows.
+ * Legacy helper retained for source compatibility; Clean Light Editorial cards
+ * use soft diffuse elevation shadows and ultra-subtle hairline borders.
  */
 fun Modifier.vaultHardShadow(
-    cornerRadius: Dp = 20.dp,
+    cornerRadius: Dp = 22.dp,
     offset: Dp = 0.dp,
     shadowColor: Color
 ): Modifier = this
@@ -102,7 +103,7 @@ fun VaultCard(
     containerColor: Color = VaultTheme.colors.card,
     borderColor: Color = VaultTheme.colors.border,
     borderWidth: Dp = 1.dp,
-    cornerRadius: Dp = 20.dp,
+    cornerRadius: Dp = 22.dp,
     shadowOffset: Dp = 0.dp,
     heroGlow: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -111,9 +112,21 @@ fun VaultCard(
 ) {
     val colors = VaultTheme.colors
     val shape = RoundedCornerShape(cornerRadius)
-    val effectiveBorder = if (colors.isDark) borderColor.copy(alpha = 0.75f) else borderColor
+    val effectiveBorder = if (colors.isDark) borderColor.copy(alpha = 0.7f) else borderColor.copy(alpha = 0.85f)
 
     val baseModifier = modifier
+        .then(
+            if (!colors.isDark) {
+                Modifier.shadow(
+                    elevation = if (heroGlow) 10.dp else 4.dp,
+                    shape = shape,
+                    ambientColor = colors.shadow.copy(alpha = if (heroGlow) 0.08f else 0.05f),
+                    spotColor = colors.shadow.copy(alpha = if (heroGlow) 0.08f else 0.05f)
+                )
+            } else {
+                Modifier
+            }
+        )
         .clip(shape)
         .background(containerColor)
         .then(
@@ -121,12 +134,12 @@ fun VaultCard(
                 Modifier.background(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            colors.brand.copy(alpha = if (colors.isDark) 0.16f else 0.10f),
-                            colors.sky.copy(alpha = if (colors.isDark) 0.06f else 0.04f),
+                            colors.brand.copy(alpha = if (colors.isDark) 0.14f else 0.06f),
+                            colors.sky.copy(alpha = if (colors.isDark) 0.05f else 0.03f),
                             Color.Transparent
                         ),
-                        center = Offset(700f, 80f),
-                        radius = 750f
+                        center = Offset(720f, 40f),
+                        radius = 780f
                     )
                 )
             } else {
@@ -154,7 +167,7 @@ fun VaultBrandMark(
             .size(size)
             .clip(shape)
             .background(colors.brandSoft)
-            .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.35f)), shape),
+            .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.18f)), shape),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -198,8 +211,8 @@ fun LocalSmsSetupCard(
                     color = colors.ink
                 )
                 Text(
-                    text = "100% OFFLINE AUTO-DETECTION",
-                    style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                    text = "100% offline auto-detection",
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.sky
                 )
             }
@@ -568,7 +581,7 @@ fun SectionHeader(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.inkMuted
                 )
             }
@@ -1149,7 +1162,7 @@ fun StatusBadge(
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    borderColor: Color = contentColor.copy(alpha = 0.28f)
+    borderColor: Color = contentColor.copy(alpha = 0.2f)
 ) {
     Surface(
         modifier = modifier,
@@ -1158,8 +1171,11 @@ fun StatusBadge(
         border = BorderStroke(1.dp, borderColor)
     ) {
         Text(
-            text = text.uppercase(),
-            style = MonoMicroLabelStyle.copy(fontSize = 10.sp),
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp
+            ),
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

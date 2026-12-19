@@ -112,15 +112,15 @@ fun SettingsScreen(
                     title = "Settings",
                     trailing = {
                         StatusBadge(
-                            text = "100% OFFLINE",
-                            containerColor = colors.brandSoft,
-                            contentColor = colors.brand
+                            text = "100% Offline",
+                            containerColor = colors.skySoft,
+                            contentColor = colors.sky
                         )
                     }
                 )
             }
 
-            // Hero Privacy Guarantee Card (Stitch Obsidian Mint)
+            // Hero Privacy Guarantee Card
             item {
                 VaultCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -135,8 +135,8 @@ fun SettingsScreen(
                         VaultIconBadge(
                             icon = Icons.Filled.VerifiedUser,
                             contentDescription = "Privacy Guarantee",
-                            containerColor = colors.brandSoft,
-                            iconTint = colors.brand,
+                            containerColor = colors.skySoft,
+                            iconTint = colors.sky,
                             size = 50.dp
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -160,8 +160,8 @@ fun SettingsScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "APPEARANCE",
-                        style = MonoMicroLabelStyle,
+                        text = "Appearance",
+                        style = MaterialTheme.typography.titleSmall,
                         color = colors.inkMuted,
                         modifier = Modifier.padding(start = 4.dp)
                     )
