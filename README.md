@@ -17,6 +17,9 @@
     <a href="https://github.com/ChaitanyaVenky/Kash/stargazers">
       <img src="https://img.shields.io/github/stars/ChaitanyaVenky/Kash?style=for-the-badge&color=D9822B" alt="GitHub Stars" />
     </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-233876?style=for-the-badge" alt="MIT License" />
+    </a>
   </p>
 
   <p>
