@@ -160,23 +160,18 @@ fun VaultBrandMark(
     modifier: Modifier = Modifier,
     size: Dp = 38.dp
 ) {
-    val colors = VaultTheme.colors
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(11.dp)
     Box(
         modifier = modifier
             .size(size)
-            .clip(shape)
-            .background(colors.brandSoft)
-            .border(BorderStroke(1.dp, colors.brand.copy(alpha = 0.18f)), shape),
+            .clip(shape),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = R.drawable.kash_logo_mark),
             contentDescription = "Kash",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(5.dp)
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
         )
     }
 }
